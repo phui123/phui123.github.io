@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalLedger — Free Offline Bank/PayPal/Stripe CSV Cleaner Demo</title>
+  <style>
+:root {
+  --bg: #f8fafc;
+  --bg-elevated: #ffffff;
+  --bg-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-subtle: #64748b;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef2ff;
+  --success: #059669;
+  --success-soft: #ecfdf5;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --warning: #d97706;
+  --warning-soft: #fffbeb;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.06);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0b0f19;
+  --bg-elevated: #111827;
+  --bg-muted: #1e293b;
+  --border: #1f2937;
+  --border-strong: #334155;
+  --text: #f8fafc;
+  --text-muted: #cbd5e1;
+  --text-subtle: #94a3b8;
+  --accent: #6366f1;
+  --accent-hover: #818cf8;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --success: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 20px 24px 64px;
+}
+
+/* Top Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.5px;
+  box-shadow: var(--shadow-sm);
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.badge-privacy {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.badge-pro {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge-free {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Buttons & Inputs */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+}
+
+.btn:hover {
+  background: var(--bg-muted);
+  border-color: var(--border-strong);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.btn-danger {
+  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.input, .select {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.input:focus, .select:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Dropzone & Empty Hero */
+.dropzone {
+  background: var(--bg-elevated);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.dropzone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropzone h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.dropzone p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.dropzone-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.loaded-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  justify-content: center;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.file-chip button {
+  background: none;
+  border: none;
+  color: var(--text-subtle);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0 2px;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  padding: 9px 14px;
+  border: none;
+  background: none;
+  color: var(--text-subtle);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tab-btn:hover {
+  color: var(--text);
+}
+
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.tab-count {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi-label {
+  font-size: 12px;
+  color: var(--text-subtle);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.kpi-val {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-sub {
+  font-size: 12px;
+  color: var(--text-subtle);
+  margin-top: 4px;
+}
+
+.text-success { color: var(--success); }
+.text-danger { color: var(--danger); }
+.text-warning { color: var(--warning); }
+
+/* Two Column Panels */
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Category Bars */
+.cat-row {
+  display: grid;
+  grid-template-columns: 165px 1fr 90px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 12.5px;
+}
+
+.cat-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.bar-track {
+  height: 10px;
+  background: var(--bg-muted);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.cat-amt {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Filters & Table */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.toolbar .input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  background: var(--bg-muted);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+  font-weight: 700;
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+tr.tx-excluded {
+  opacity: 0.55;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-muted);
+  color: var(--text-muted);
+}
+
+.pill-dup {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.pill-hike {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Pro Upsell / Locked Teaser in Free Demo */
+.pro-gate {
+  position: relative;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  background: var(--bg-elevated);
+  border-radius: var(--radius);
+  padding: 22px;
+  margin-top: 20px;
+  box-shadow: var(--shadow-md);
+}
+
+.pro-blur {
+  filter: blur(4px);
+  user-select: none;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.pro-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 18px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+
+.pro-overlay h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pro-overlay p {
+  margin: 0;
+  max-width: 600px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* Subscription Savings Banner */
+.savings-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--success-soft);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  margin-bottom: 16px;
+}
+
+/* Modal / Drawer */
+.notice-banner {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12.5px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Print / PDF Tax Report */
+.print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print, .dropzone, .tabs, .toolbar, .topbar-actions, .pro-gate {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+    margin-bottom: 16px;
+  }
+  .card, .table-wrap {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+  .app-shell {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    window.__LOCALLEDGER_CONFIG__ = {"mode":"free","gumroadUrl":"https://phuiverse.gumroad.com/l/localledger-pro/EARLY20","samples":{"chase_checking_2026.csv":"Details,Posting Date,Description,Amount,Type\nCREDIT,08/01/2026,ACME CONSULTING RETAINER,2400.00,ACH_CREDIT\nDEBIT,08/02/2026,GITHUB COPILOT PRO,-10.00,DEBIT_CARD\nDEBIT,08/03/2026,FIGMA PRO,-15.00,DEBIT_CARD\nDEBIT,08/04/2026,OPENAI *CHATGPT SUBSCR,-20.00,DEBIT_CARD\nDEBIT,08/05/2026,ADOBE CREATIVE CLOUD,-54.99,DEBIT_CARD\nDEBIT,08/06/2026,VERCEL INC HOSTING,-20.00,DEBIT_CARD\nDEBIT,08/10/2026,BLUE BOTTLE COFFEE,-7.25,DEBIT_CARD\nDEBIT,08/15/2026,WEWORK COWORKING,-195.00,ACH_DEBIT\nDEBIT,08/20/2026,CREDIT CARD PAYMENT,-650.00,ACCT_XFER\nCREDIT,09/01/2026,ACME CONSULTING RETAINER,2400.00,ACH_CREDIT\nDEBIT,09/02/2026,GITHUB COPILOT PRO,-10.00,DEBIT_CARD\nDEBIT,09/03/2026,FIGMA PRO,-15.00,DEBIT_CARD\nDEBIT,09/04/2026,OPENAI *CHATGPT SUBSCR,-20.00,DEBIT_CARD\nDEBIT,09/05/2026,ADOBE CREATIVE CLOUD,-54.99,DEBIT_CARD\nDEBIT,09/06/2026,VERCEL INC HOSTING,-20.00,DEBIT_CARD\nDEBIT,09/12/2026,APPLE STORE MONITOR ARM,-149.00,DEBIT_CARD\nDEBIT,09/15/2026,WEWORK COWORKING,-195.00,ACH_DEBIT\nDEBIT,09/22/2026,XFINITY INTERNET,-79.99,ACH_DEBIT\nCREDIT,10/01/2026,ACME CONSULTING RETAINER,2400.00,ACH_CREDIT\nDEBIT,10/02/2026,GITHUB COPILOT PRO,-10.00,DEBIT_CARD\nDEBIT,10/03/2026,FIGMA PRO,-15.00,DEBIT_CARD\nDEBIT,10/04/2026,OPENAI *CHATGPT SUBSCR,-20.00,DEBIT_CARD\nDEBIT,10/05/2026,ADOBE CREATIVE CLOUD,-59.99,DEBIT_CARD\nDEBIT,10/06/2026,VERCEL INC HOSTING,-20.00,DEBIT_CARD\nDEBIT,10/11/2026,GOOGLE ADS CAMPAIGN,-120.00,DEBIT_CARD\nDEBIT,10/15/2026,WEWORK COWORKING,-195.00,ACH_DEBIT\nDEBIT,10/19/2026,UBER TRIP AIRPORT,-42.80,DEBIT_CARD\nDEBIT,10/22/2026,XFINITY INTERNET,-79.99,ACH_DEBIT\nCREDIT,11/01/2026,ACME CONSULTING RETAINER,2400.00,ACH_CREDIT\nDEBIT,11/02/2026,GITHUB COPILOT PRO,-10.00,DEBIT_CARD\nDEBIT,11/03/2026,FIGMA PRO,-15.00,DEBIT_CARD\nDEBIT,11/04/2026,OPENAI *CHATGPT SUBSCR,-20.00,DEBIT_CARD\nDEBIT,11/05/2026,ADOBE CREATIVE CLOUD,-59.99,DEBIT_CARD\nDEBIT,11/06/2026,VERCEL INC HOSTING,-20.00,DEBIT_CARD\nDEBIT,11/14/2026,STARBUCKS CLIENT MEETING,-14.50,DEBIT_CARD\nDEBIT,11/15/2026,WEWORK COWORKING,-195.00,ACH_DEBIT\nDEBIT,11/22/2026,XFINITY INTERNET,-79.99,ACH_DEBIT\nDEBIT,11/25/2026,INTERNAL TRANSFER SAVINGS,-500.00,ACCT_XFER\n","paypal_business_2026.csv":"Date,Name,Type,Status,Currency,Gross,Fee,Net\n2026-08-18,Client Invoice #1042,Website Payment,Completed,USD,450.00,-13.50,436.50\n2026-08-21,NAMECHEAP DOMAINS,PreApproved Payment,Completed,USD,-24.98,0.00,-24.98\n2026-09-09,Client Invoice #1049,Website Payment,Completed,USD,650.00,-19.30,630.70\n2026-09-14,ANTHROPIC API USAGE,PreApproved Payment,Completed,USD,-32.40,0.00,-32.40\n2026-09-25,UPWORK CONTRACTOR DESIGN,PreApproved Payment,Completed,USD,-180.00,0.00,-180.00\n2026-10-03,FIGMA PRO,PreApproved Payment,Completed,USD,-15.00,0.00,-15.00\n2026-10-12,Client Invoice #1055,Website Payment,Completed,USD,500.00,-14.95,485.05\n2026-10-14,ANTHROPIC API USAGE,PreApproved Payment,Completed,USD,-34.10,0.00,-34.10\n2026-10-28,PAYPAL TRANSFER TO BANK,General Withdrawal,Completed,USD,-400.00,0.00,-400.00\n2026-11-08,Client Invoice #1061,Website Payment,Completed,USD,750.00,-22.20,727.80\n2026-11-14,ANTHROPIC API USAGE,PreApproved Payment,Completed,USD,-33.80,0.00,-33.80\n2026-11-18,CONVERTKIT NEWSLETTER,PreApproved Payment,Completed,USD,-29.00,0.00,-29.00\n2026-11-20,Failed Demo Charge,Website Payment,Failed,USD,99.00,0.00,99.00\n","stripe_payouts_2026.csv":"Created (UTC),Description,Amount,Fee,Currency,Status\n2026-08-29,Stripe Payout — SaaS Toolkit,620.00,18.20,USD,Paid\n2026-09-15,Stripe Payout — SaaS Toolkit,780.00,22.90,USD,Paid\n2026-09-29,Stripe Payout — Micro Templates,410.00,12.15,USD,Paid\n2026-10-15,Stripe Payout — SaaS Toolkit,890.00,26.10,USD,Paid\n2026-10-29,Stripe Payout — Micro Templates,530.00,15.60,USD,Paid\n2026-11-15,Stripe Payout — SaaS Toolkit,940.00,27.55,USD,Paid\n2026-11-28,Stripe Payout — Micro Templates,610.00,17.95,USD,Paid\n2026-11-29,Stripe Fee Adjustment,-14.00,0.00,USD,Paid\n"}};
+  </script>
+  <script>
+(function () {
+  'use strict';
+/* --- csv-parser.mjs --- */
+/**
+ * LocalLedger CSV Parser & Multi-Bank Auto-Detector
+ * Handles RFC-4180 CSVs, BOM, CRLF/LF, Debit/Credit split columns,
+ * parenthesized negatives, currency prefixes, and diverse date formats.
+ */
+function parseCsvText(rawText) {
+  if (!rawText || typeof rawText !== 'string') return { headers: [], rows: [] };
+  const text = rawText.replace(/^\uFEFF/, '');
+  const records = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field.trim());
+      field = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field.trim());
+      if (row.some((cell) => cell !== '')) {
+        records.push(row);
+      }
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+
+  row.push(field.trim());
+  if (row.some((cell) => cell !== '')) {
+    records.push(row);
+  }
+
+  if (records.length === 0) return { headers: [], rows: [] };
+  const headers = records[0].map((h, idx) => h || `Column ${idx + 1}`);
+  const rows = records.slice(1).map((cols) => {
+    const obj = {};
+    for (let c = 0; c < headers.length; c++) {
+      obj[headers[c]] = cols[c] !== undefined ? cols[c] : '';
+    }
+    return obj;
+  });
+
+  return { headers, rows };
+}
+function parseDate(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+
+  // ISO YYYY-MM-DD (optionally with timestamp)
+  let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) {
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+
+  // MM/DD/YYYY or DD/MM/YYYY (with optional time)
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
+  if (m) {
+    let a = Number(m[1]);
+    let b = Number(m[2]);
+    let y = Number(m[3]);
+    if (y < 100) y += y >= 70 ? 1900 : 2000;
+    let mo = a;
+    let d = b;
+    // If first number > 12, it must be DD/MM/YYYY
+    if (a > 12 && b <= 12) {
+      d = a;
+      mo = b;
+    }
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+
+  // Fallback to Date.parse for textual dates like "Dec 12, 2026"
+  const parsed = new Date(s);
+  if (!Number.isNaN(parsed.getTime())) {
+    const y = parsed.getUTCFullYear();
+    const mo = parsed.getUTCMonth() + 1;
+    const d = parsed.getUTCDate();
+    return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+  return null;
+}
+function parseAmount(raw) {
+  if (raw === null || raw === undefined) return { value: 0, valid: false, currency: null };
+  let s = String(raw).trim();
+  if (!s) return { value: 0, valid: false, currency: null };
+
+  let currency = null;
+  if (/^(C\$|CAD)/i.test(s)) currency = 'CAD';
+  else if (/^(A\$|AUD)/i.test(s)) currency = 'AUD';
+  else if (/^(€|EUR)/i.test(s)) currency = 'EUR';
+  else if (/^(£|GBP)/i.test(s)) currency = 'GBP';
+  else if (/^(\$|USD)/i.test(s)) currency = 'USD';
+
+  let negative = false;
+  if (/^\(.*\)$/.test(s)) {
+    negative = true;
+    s = s.slice(1, -1);
+  }
+  if (s.includes('-')) negative = true;
+  if (/\bDR\b/i.test(s)) negative = true;
+
+  // Strip currency codes/symbols, spaces, commas, plus/minus signs
+  const cleaned = s.replace(/[^0-9.]/g, '');
+  if (!cleaned || cleaned === '.') return { value: 0, valid: false, currency };
+
+  const num = Number.parseFloat(cleaned);
+  if (Number.isNaN(num)) return { value: 0, valid: false, currency };
+  return { value: negative ? -Math.abs(num) : num, valid: true, currency };
+}
+
+function findHeader(headers, candidates) {
+  const lower = headers.map((h) => ({ raw: h, norm: h.toLowerCase().replace(/[^a-z0-9]/g, '') }));
+  for (const cand of candidates) {
+    const cNorm = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const exact = lower.find((h) => h.norm === cNorm);
+    if (exact) return exact.raw;
+  }
+  for (const cand of candidates) {
+    const cNorm = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const partial = lower.find((h) => h.norm.includes(cNorm));
+    if (partial) return partial.raw;
+  }
+  return null;
+}
+function detectColumns(headers) {
+  const normSet = new Set(headers.map((h) => h.toLowerCase().trim()));
+  let sourcePreset = 'Generic CSV';
+
+  if (normSet.has('posting date') && normSet.has('description') && normSet.has('amount')) {
+    sourcePreset = 'Chase';
+  } else if (normSet.has('transaction date') && normSet.has('debit') && normSet.has('credit')) {
+    sourcePreset = 'Capital One';
+  } else if (normSet.has('gross') && normSet.has('fee') && normSet.has('net')) {
+    sourcePreset = 'PayPal / Stripe';
+  } else if (normSet.has('created (utc)') || (normSet.has('created') && normSet.has('fee'))) {
+    sourcePreset = 'Stripe';
+  } else if (normSet.has('sale time') || normSet.has('product name')) {
+    sourcePreset = 'Gumroad';
+  }
+
+  const dateCol = findHeader(headers, [
+    'posting date', 'transaction date', 'date', 'created (utc)', 'created', 'sale time', 'timestamp'
+  ]);
+  const descCol = findHeader(headers, [
+    'description', 'merchant', 'name', 'payee', 'memo', 'product name', 'title', 'item title', 'details'
+  ]);
+  const noteCol = findHeader(headers, ['notes', 'memo', 'type', 'category', 'original category']);
+  const amountCol = findHeader(headers, ['net', 'amount', 'gross', 'total', 'price']);
+  const debitCol = findHeader(headers, ['debit', 'withdrawal', 'outflow', 'charges']);
+  const creditCol = findHeader(headers, ['credit', 'deposit', 'inflow', 'payments']);
+  const feeCol = findHeader(headers, ['fee', 'fees', 'processing fee']);
+  const currencyCol = findHeader(headers, ['currency', 'curr']);
+  const statusCol = findHeader(headers, ['status', 'state']);
+  const typeCol = findHeader(headers, ['type', 'transaction type']);
+
+  return {
+    sourcePreset,
+    dateCol,
+    descCol,
+    noteCol: noteCol !== descCol ? noteCol : null,
+    amountCol,
+    debitCol,
+    creditCol,
+    feeCol,
+    currencyCol,
+    statusCol,
+    typeCol,
+    useSplitDebitCredit: Boolean(debitCol && creditCol && !amountCol)
+  };
+}
+function normalizeTransactions(parsed, fileName = 'upload.csv', overrides = null) {
+  const { headers, rows } = parsed;
+  if (!headers.length || !rows.length) return { transactions: [], mapping: null, skipped: 0 };
+
+  const detected = detectColumns(headers);
+  const mapping = { ...detected, ...(overrides || {}) };
+  const transactions = [];
+  let skipped = 0;
+
+  rows.forEach((row, index) => {
+    const statusVal = mapping.statusCol ? String(row[mapping.statusCol] || '').toLowerCase() : '';
+    if (statusVal && ['cancelled', 'canceled', 'failed', 'denied', 'reversed', 'void'].includes(statusVal)) {
+      skipped++;
+      return;
+    }
+
+    const isoDate = parseDate(mapping.dateCol ? row[mapping.dateCol] : '');
+    if (!isoDate) {
+      skipped++;
+      return;
+    }
+
+    let amount = 0;
+    let detectedCurrency = null;
+
+    if (mapping.useSplitDebitCredit || (!mapping.amountCol && (mapping.debitCol || mapping.creditCol))) {
+      const deb = mapping.debitCol ? parseAmount(row[mapping.debitCol]) : { value: 0, valid: false, currency: null };
+      const cred = mapping.creditCol ? parseAmount(row[mapping.creditCol]) : { value: 0, valid: false, currency: null };
+      if (!deb.valid && !cred.valid) {
+        skipped++;
+        return;
+      }
+      const dVal = deb.valid ? Math.abs(deb.value) : 0;
+      const cVal = cred.valid ? Math.abs(cred.value) : 0;
+      amount = Number((cVal - dVal).toFixed(2));
+      detectedCurrency = cred.currency || deb.currency;
+    } else if (mapping.amountCol) {
+      const amt = parseAmount(row[mapping.amountCol]);
+      if (!amt.valid) {
+        skipped++;
+        return;
+      }
+      amount = Number(amt.value.toFixed(2));
+      detectedCurrency = amt.currency;
+    } else {
+      skipped++;
+      return;
+    }
+
+    // Check if there is an explicit Type column indicating Debit/Sale vs Credit/Refund when amount is positive
+    const typeVal = mapping.typeCol ? String(row[mapping.typeCol] || '').toLowerCase() : '';
+    if (amount > 0 && typeVal && /\b(debit|withdrawal|charge|purchase)\b/.test(typeVal) && !/\brefund\b/.test(typeVal)) {
+      amount = -amount;
+    }
+
+    const rawDesc = mapping.descCol ? String(row[mapping.descCol] || '').trim() : '';
+    const extraNote = mapping.noteCol ? String(row[mapping.noteCol] || '').trim() : '';
+    const description = rawDesc || extraNote || 'Unknown Transaction';
+
+    const rowCurrency = mapping.currencyCol && row[mapping.currencyCol]
+      ? String(row[mapping.currencyCol]).trim().toUpperCase()
+      : (detectedCurrency || 'USD');
+
+    const feeParsed = mapping.feeCol ? parseAmount(row[mapping.feeCol]) : { value: 0, valid: false };
+    const feeAmount = feeParsed.valid ? Math.abs(feeParsed.value) : 0;
+
+    transactions.push({
+      id: `${fileName}#${index + 1}`,
+      date: isoDate,
+      month: isoDate.slice(0, 7),
+      description,
+      note: extraNote && extraNote !== description ? extraNote : '',
+      originalAmount: amount,
+      currency: rowCurrency,
+      feeAmount,
+      sourceFile: fileName,
+      sourcePreset: mapping.sourcePreset,
+      isDuplicate: false,
+      duplicateOf: null,
+      excluded: false,
+      excludeReason: '',
+      raw: row
+    });
+  });
+
+  return { transactions, mapping, skipped };
+}
+function parseCsvToTransactions(rawText, fileName = 'upload.csv', overrides = null) {
+  const parsed = parseCsvText(rawText);
+  return normalizeTransactions(parsed, fileName, overrides);
+}
+
+
+/* --- rules.mjs --- */
+/**
+ * LocalLedger Categorization Rules, Schedule-C Mapping & FX Defaults
+ * 150+ real-world merchant/keyword rules for freelancers & indie builders.
+ */
+const CATEGORIES = [
+  { name: 'Income & Payouts', deductible: false, scheduleC: 'Line 1 — Gross receipts or sales', color: '#10b981' },
+  { name: 'Software & SaaS', deductible: true, scheduleC: 'Line 18 — Office / Software expenses', color: '#3b82f6' },
+  { name: 'AI & APIs', deductible: true, scheduleC: 'Line 18 — Software & AI compute', color: '#6366f1' },
+  { name: 'Cloud & Hosting', deductible: true, scheduleC: 'Line 18 / 27a — Hosting & infrastructure', color: '#0ea5e9' },
+  { name: 'Hardware & Equipment', deductible: true, scheduleC: 'Line 13 / 22 — Equipment & supplies', color: '#8b5cf6' },
+  { name: 'Marketing & Ads', deductible: true, scheduleC: 'Line 8 — Advertising', color: '#ec4899' },
+  { name: 'Contractors & Freelancers', deductible: true, scheduleC: 'Line 11 — Contract labor', color: '#f59e0b' },
+  { name: 'Travel & Transit', deductible: true, scheduleC: 'Line 24a — Travel', color: '#14b8a6' },
+  { name: 'Meals & Coffee', deductible: true, scheduleC: 'Line 24b — Deductible meals (50%)', color: '#f97316', deductibleRatio: 0.5 },
+  { name: 'Office & Utilities', deductible: true, scheduleC: 'Line 25 / 30 — Utilities & home office', color: '#84cc16' },
+  { name: 'Bank & Payment Fees', deductible: true, scheduleC: 'Line 10 / 27a — Merchant & bank fees', color: '#64748b' },
+  { name: 'Transfers (Excluded)', deductible: false, scheduleC: 'Excluded — Internal transfer / owner draw', color: '#94a3b8' },
+  { name: 'Uncategorized', deductible: false, scheduleC: 'Needs review', color: '#ef4444' }
+];
+const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.name, c]));
+const DEFAULT_FX_RATES = {
+  USD: 1.0,
+  CAD: 0.72,
+  EUR: 1.08,
+  GBP: 1.27,
+  AUD: 0.65
+};
+
+/**
+ * Built-in rules evaluated in priority order.
+ * Format: { pattern: string, category: string, direction?: 'in' | 'out' | 'any' }
+ */
+const BUILTIN_RULES = [
+  // Transfers & internal movements (excluded from P&L)
+  { pattern: 'credit card payment', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'chase card', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'amex epayment', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'transfer to', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'transfer from', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'internal transfer', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'bank transfer', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'owner draw', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'zelle transfer', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'venmo cashout', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'paypal transfer', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'wise transfer', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'ach transfer', category: 'Transfers (Excluded)', direction: 'any' },
+  { pattern: 'savings transfer', category: 'Transfers (Excluded)', direction: 'any' },
+
+  // Income & Payouts
+  { pattern: 'stripe payout', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'stripe transfer', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'gumroad', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'lemonsqueezy', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'paddle.com', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'upwork', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'fiverr', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'toptal', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'contra', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'github sponsors', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'patreon', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'ko-fi', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'buymeacoffee', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'client invoice', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'consulting', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'retainer', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'direct deposit', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'shopify payout', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'etsy payout', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'substack', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'apple app store', category: 'Income & Payouts', direction: 'in' },
+  { pattern: 'google play payout', category: 'Income & Payouts', direction: 'in' },
+
+  // AI & APIs
+  { pattern: 'openai', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'chatgpt', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'anthropic', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'claude.ai', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'cursor', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'midjourney', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'perplexity', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'replicate', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'huggingface', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'elevenlabs', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'runpod', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'together ai', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'openrouter', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'groq', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'deepseek', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'mistral', category: 'AI & APIs', direction: 'out' },
+  { pattern: 'v0.dev', category: 'AI & APIs', direction: 'out' },
+
+  // Cloud & Hosting
+  { pattern: 'amazon web services', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'aws ', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'google cloud', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'azure', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'vercel', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'netlify', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'cloudflare', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'digitalocean', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'hetzner', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'linode', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'vultr', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'fly.io', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'render.com', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'railway', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'heroku', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'supabase', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'planetscale', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'neon.tech', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'mongodb', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'namecheap', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'porkbun', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'godaddy', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'gandi', category: 'Cloud & Hosting', direction: 'out' },
+  { pattern: 'backblaze', category: 'Cloud & Hosting', direction: 'out' },
+
+  // Software & SaaS
+  { pattern: 'github', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'gitlab', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'figma', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'adobe', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'notion', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'linear.app', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'slack', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'zoom', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'google workspace', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'microsoft 365', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'dropbox', category: 'Software & SaaS', direction: 'out' },
+  { pattern: '1password', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'bitwarden', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'jetbrains', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'raycast', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'loom', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'calendly', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'canva', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'framer', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'webflow', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'shopify', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'airtable', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'zapier', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'make.com', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'n8n', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'postmark', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'resend', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'sendgrid', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'sentry', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'posthog', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'plausible', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'quickbooks', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'xero', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'setapp', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'grammarly', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'apple developer', category: 'Software & SaaS', direction: 'out' },
+  { pattern: 'icloud', category: 'Software & SaaS', direction: 'out' },
+
+  // Hardware & Equipment
+  { pattern: 'apple store', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'b&h photo', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'best buy', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'micro center', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'newegg', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'logitech', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'anker', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'keychron', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'amazon mktp', category: 'Hardware & Equipment', direction: 'out' },
+  { pattern: 'staples', category: 'Hardware & Equipment', direction: 'out' },
+
+  // Marketing & Ads
+  { pattern: 'google ads', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'meta ads', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'facebook ads', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'reddit ads', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'x ads', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'twitter ads', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'linkedin ads', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'convertkit', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'kit.com', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'beehiiv', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'mailchimp', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'ahrefs', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'semrush', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'buffer', category: 'Marketing & Ads', direction: 'out' },
+  { pattern: 'typefully', category: 'Marketing & Ads', direction: 'out' },
+
+  // Contractors & Freelancers
+  { pattern: 'upwork', category: 'Contractors & Freelancers', direction: 'out' },
+  { pattern: 'fiverr', category: 'Contractors & Freelancers', direction: 'out' },
+  { pattern: '99designs', category: 'Contractors & Freelancers', direction: 'out' },
+  { pattern: 'contractor', category: 'Contractors & Freelancers', direction: 'out' },
+  { pattern: 'freelance', category: 'Contractors & Freelancers', direction: 'out' },
+  { pattern: 'design studio', category: 'Contractors & Freelancers', direction: 'out' },
+
+  // Travel & Transit
+  { pattern: 'uber', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'lyft', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'airbnb', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'delta air', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'united air', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'american air', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'southwest', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'air canada', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'marriott', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'hilton', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'amtrak', category: 'Travel & Transit', direction: 'out' },
+  { pattern: 'parking', category: 'Travel & Transit', direction: 'out' },
+
+  // Meals & Coffee
+  { pattern: 'starbucks', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'blue bottle', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'philz', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'peets', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'sweetgreen', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'chipotle', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'doordash', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'uber eats', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'coffee', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'cafe', category: 'Meals & Coffee', direction: 'out' },
+  { pattern: 'bistro', category: 'Meals & Coffee', direction: 'out' },
+
+  // Office & Utilities
+  { pattern: 'wework', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'industrious', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'regus', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'comcast', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'xfinity', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'verizon', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 't-mobile', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'at&t', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'starlink', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'coworking', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'internet', category: 'Office & Utilities', direction: 'out' },
+  { pattern: 'electric', category: 'Office & Utilities', direction: 'out' },
+
+  // Bank & Payment Fees
+  { pattern: 'stripe fee', category: 'Bank & Payment Fees', direction: 'out' },
+  { pattern: 'paypal fee', category: 'Bank & Payment Fees', direction: 'out' },
+  { pattern: 'wire fee', category: 'Bank & Payment Fees', direction: 'out' },
+  { pattern: 'monthly service fee', category: 'Bank & Payment Fees', direction: 'out' },
+  { pattern: 'foreign transaction fee', category: 'Bank & Payment Fees', direction: 'out' },
+  { pattern: 'overdraft fee', category: 'Bank & Payment Fees', direction: 'out' },
+  { pattern: 'atm fee', category: 'Bank & Payment Fees', direction: 'out' },
+  { pattern: 'annual fee', category: 'Bank & Payment Fees', direction: 'out' }
+];
+function normalizeMerchantKey(description) {
+  return String(description || '')
+    .toLowerCase()
+    .replace(/\b(pos|ach|debit|credit|card|purchase|recurring|autopay|billpay|payment|web|inc|llc|co|ltd)\b/g, ' ')
+    .replace(/\*+[a-z0-9]*/g, ' ')
+    .replace(/#\d+/g, ' ')
+    .replace(/\d{2,}/g, ' ')
+    .replace(/[^a-z\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function matchesRule(rule, hay, amount) {
+  if (!rule || !rule.pattern) return false;
+  const dir = rule.direction || 'any';
+  if (dir === 'in' && amount <= 0) return false;
+  if (dir === 'out' && amount >= 0) return false;
+  return hay.includes(rule.pattern.toLowerCase().trim());
+}
+function categorizeTransaction(tx, customRules = [], manualOverrides = {}) {
+  if (manualOverrides && manualOverrides[tx.id]) {
+    return manualOverrides[tx.id];
+  }
+
+  const hay = `${tx.description} ${tx.note || ''}`.toLowerCase();
+
+  for (const rule of customRules) {
+    if (matchesRule(rule, hay, tx.originalAmount)) {
+      return rule.category;
+    }
+  }
+
+  for (const rule of BUILTIN_RULES) {
+    if (matchesRule(rule, hay, tx.originalAmount)) {
+      return rule.category;
+    }
+  }
+
+  // Heuristic fallback for positive deposits
+  if (tx.originalAmount > 0) {
+    if (/\b(refund|rebate|cashback)\b/.test(hay)) return 'Software & SaaS';
+    return 'Income & Payouts';
+  }
+
+  return 'Uncategorized';
+}
+function applyRulesToTransactions(transactions, customRules = [], manualOverrides = {}, fxRates = DEFAULT_FX_RATES, baseCurrency = 'USD') {
+  const baseRate = fxRates[baseCurrency] || 1;
+  return transactions.map((tx) => {
+    const rate = fxRates[tx.currency] || 1;
+    const usdAmount = tx.originalAmount * rate;
+    const baseAmount = Number((usdAmount / baseRate).toFixed(2));
+    const category = categorizeTransaction(tx, customRules, manualOverrides);
+    return {
+      ...tx,
+      amount: baseAmount,
+      baseCurrency,
+      category
+    };
+  });
+}
+
+
+/* --- analytics.mjs --- */
+/**
+ * LocalLedger Analytics, Duplicate Guard, Subscription Leak Detector & Safe CSV Exports
+ */
+
+function daysBetween(isoA, isoB) {
+  const a = Date.parse(`${isoA}T00:00:00Z`);
+  const b = Date.parse(`${isoB}T00:00:00Z`);
+  return Math.abs(Math.round((a - b) / 86400000));
+}
+
+function similarMerchant(a, b) {
+  const ka = normalizeMerchantKey(a);
+  const kb = normalizeMerchantKey(b);
+  if (!ka || !kb) return false;
+  if (ka === kb || ka.includes(kb) || kb.includes(ka)) return true;
+  const tokA = ka.split(' ').filter((t) => t.length > 2);
+  const tokB = new Set(kb.split(' ').filter((t) => t.length > 2));
+  const overlap = tokA.filter((t) => tokB.has(t));
+  return overlap.length > 0 && overlap[0].length >= 4;
+}
+
+/**
+ * Flags probable duplicate transactions (same amount within $0.01, date within +/- 1 day,
+ * and matching normalized merchant description) across files or within the same file.
+ */
+function detectDuplicates(transactions, duplicateOverrides = {}) {
+  const sorted = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
+  const flaggedIds = new Map();
+
+  for (let i = 0; i < sorted.length; i++) {
+    const first = sorted[i];
+    if (flaggedIds.has(first.id)) continue;
+
+    for (let j = i + 1; j < sorted.length; j++) {
+      const second = sorted[j];
+      if (daysBetween(first.date, second.date) > 1) {
+        if (second.date > first.date && daysBetween(first.date, second.date) > 2) break;
+        continue;
+      }
+
+      const amtDiff = Math.abs((first.amount ?? first.originalAmount) - (second.amount ?? second.originalAmount));
+      if (amtDiff <= 0.01 && similarMerchant(first.description, second.description)) {
+        flaggedIds.set(second.id, first.id);
+      }
+    }
+  }
+
+  return transactions.map((tx) => {
+    const duplicateOf = flaggedIds.get(tx.id) || null;
+    const isDuplicate = Boolean(duplicateOf);
+    // Allow user to override duplicate exclusion (`keep` or `exclude`)
+    const override = duplicateOverrides[tx.id];
+    const excluded = override === 'keep' ? false : (override === 'exclude' ? true : isDuplicate);
+    return {
+      ...tx,
+      isDuplicate,
+      duplicateOf,
+      excluded,
+      excludeReason: excluded ? (isDuplicate ? `Probable duplicate of ${duplicateOf}` : 'Manually excluded') : ''
+    };
+  });
+}
+
+/**
+ * Groups outgoing non-excluded, non-transfer transactions occurring across >= 2 distinct months
+ * with consistent pricing (+/- 20% tolerance) to surface recurring subscriptions & price hikes.
+ */
+function detectSubscriptions(transactions, subscriptionDecisions = {}) {
+  const groups = new Map();
+
+  for (const tx of transactions) {
+    if (tx.excluded) continue;
+    if (tx.amount >= 0) continue;
+    if (tx.category === 'Transfers (Excluded)' || tx.category === 'Meals & Coffee') continue;
+
+    const key = normalizeMerchantKey(tx.description);
+    if (!key || key.length < 3) continue;
+
+    if (!groups.has(key)) {
+      groups.set(key, []);
+    }
+    groups.get(key).push(tx);
+  }
+
+  const subscriptions = [];
+  for (const [key, items] of groups.entries()) {
+    const distinctMonths = new Set(items.map((t) => t.month));
+    if (distinctMonths.size < 2) continue;
+
+    const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
+    const amounts = sorted.map((t) => Math.abs(t.amount));
+    const avg = amounts.reduce((s, v) => s + v, 0) / amounts.length;
+    const min = Math.min(...amounts);
+    const max = Math.max(...amounts);
+
+    // Must look reasonably consistent (or a clear tier jump, not random shopping)
+    if (min <= 0 || (max - min) / avg > 0.45) continue;
+
+    const latest = sorted[sorted.length - 1];
+    const earliest = sorted[0];
+    const latestAmt = Math.abs(latest.amount);
+    const earliestAmt = Math.abs(earliest.amount);
+    const priceHike = latestAmt - earliestAmt > 0.5 && (latestAmt - earliestAmt) / earliestAmt >= 0.05;
+
+    const monthlyCost = Number(latestAmt.toFixed(2));
+    const annualCost = Number((monthlyCost * 12).toFixed(2));
+    const status = subscriptionDecisions[key] || 'keep';
+
+    subscriptions.push({
+      key,
+      merchant: latest.description,
+      category: latest.category,
+      occurrences: sorted.length,
+      monthsCount: distinctMonths.size,
+      monthlyCost,
+      annualCost,
+      earliestAmount: Number(earliestAmt.toFixed(2)),
+      latestAmount: monthlyCost,
+      priceHike,
+      lastCharged: latest.date,
+      status
+    });
+  }
+
+  subscriptions.sort((a, b) => b.annualCost - a.annualCost);
+  const totalMonthlyBurn = Number(subscriptions.reduce((s, sub) => s + sub.monthlyCost, 0).toFixed(2));
+  const totalAnnualBurn = Number(subscriptions.reduce((s, sub) => s + sub.annualCost, 0).toFixed(2));
+  const projectedAnnualSavings = Number(
+    subscriptions.filter((s) => s.status === 'cancel').reduce((s, sub) => s + sub.annualCost, 0).toFixed(2)
+  );
+
+  return {
+    subscriptions,
+    totalMonthlyBurn,
+    totalAnnualBurn,
+    projectedAnnualSavings
+  };
+}
+function computeSummary(transactions) {
+  let totalIncome = 0;
+  let totalExpenses = 0;
+  let deductibleExpenses = 0;
+  let excludedCount = 0;
+  let duplicateCount = 0;
+  let uncategorizedCount = 0;
+
+  const byCategory = new Map();
+  const byMonth = new Map();
+  const byMerchant = new Map();
+
+  for (const tx of transactions) {
+    if (tx.isDuplicate) duplicateCount++;
+    if (tx.excluded) {
+      excludedCount++;
+      continue;
+    }
+    if (tx.category === 'Transfers (Excluded)') {
+      excludedCount++;
+      continue;
+    }
+
+    const amt = tx.amount ?? tx.originalAmount;
+    if (tx.category === 'Uncategorized') uncategorizedCount++;
+
+    if (!byMonth.has(tx.month)) {
+      byMonth.set(tx.month, { month: tx.month, income: 0, expenses: 0, net: 0 });
+    }
+    const mEntry = byMonth.get(tx.month);
+
+    if (amt >= 0) {
+      totalIncome += amt;
+      mEntry.income += amt;
+    } else {
+      const absAmt = Math.abs(amt);
+      totalExpenses += absAmt;
+      mEntry.expenses += absAmt;
+
+      const meta = CATEGORY_MAP[tx.category];
+      if (meta && meta.deductible) {
+        const ratio = meta.deductibleRatio ?? 1;
+        deductibleExpenses += absAmt * ratio;
+      }
+
+      const mKey = normalizeMerchantKey(tx.description) || tx.description.toLowerCase();
+      if (!byMerchant.has(mKey)) {
+        byMerchant.set(mKey, { merchant: tx.description, category: tx.category, total: 0, count: 0 });
+      }
+      const merch = byMerchant.get(mKey);
+      merch.total += absAmt;
+      merch.count++;
+    }
+    mEntry.net = mEntry.income - mEntry.expenses;
+
+    if (!byCategory.has(tx.category)) {
+      const meta = CATEGORY_MAP[tx.category] || { deductible: false, scheduleC: '', color: '#64748b' };
+      byCategory.set(tx.category, {
+        category: tx.category,
+        total: 0,
+        deductibleTotal: 0,
+        count: 0,
+        color: meta.color,
+        scheduleC: meta.scheduleC,
+        isIncome: tx.category === 'Income & Payouts'
+      });
+    }
+    const cEntry = byCategory.get(tx.category);
+    const absVal = Math.abs(amt);
+    cEntry.total += absVal;
+    cEntry.count++;
+    const cMeta = CATEGORY_MAP[tx.category];
+    if (amt < 0 && cMeta && cMeta.deductible) {
+      cEntry.deductibleTotal += absVal * (cMeta.deductibleRatio ?? 1);
+    }
+  }
+
+  const categories = [...byCategory.values()]
+    .map((c) => ({
+      ...c,
+      total: Number(c.total.toFixed(2)),
+      deductibleTotal: Number(c.deductibleTotal.toFixed(2))
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  const months = [...byMonth.values()]
+    .map((m) => ({
+      month: m.month,
+      income: Number(m.income.toFixed(2)),
+      expenses: Number(m.expenses.toFixed(2)),
+      net: Number(m.net.toFixed(2))
+    }))
+    .sort((a, b) => a.month.localeCompare(b.month));
+
+  const topMerchants = [...byMerchant.values()]
+    .map((m) => ({ ...m, total: Number(m.total.toFixed(2)) }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 12);
+
+  return {
+    totalTransactions: transactions.length,
+    activeCount: transactions.length - excludedCount,
+    excludedCount,
+    duplicateCount,
+    uncategorizedCount,
+    totalIncome: Number(totalIncome.toFixed(2)),
+    totalExpenses: Number(totalExpenses.toFixed(2)),
+    netProfit: Number((totalIncome - totalExpenses).toFixed(2)),
+    deductibleExpenses: Number(deductibleExpenses.toFixed(2)),
+    categories,
+    months,
+    topMerchants
+  };
+}
+
+/**
+ * Neutralizes spreadsheet formula-injection prefixes on text cells and escapes RFC-4180 quotes.
+ */
+function escapeCsvCell(value, isNumeric = false) {
+  if (value === null || value === undefined) return '';
+  let str = String(value);
+  if (!isNumeric && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+function exportMasterCsv(transactions) {
+  const header = ['Date', 'Description', 'Category', 'Amount (Base)', 'Base Currency', 'Original Amount', 'Original Currency', 'Source File', 'Duplicate Status', 'Excluded'];
+  const lines = [header.map((h) => escapeCsvCell(h)).join(',')];
+
+  const sorted = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
+  for (const tx of sorted) {
+    const row = [
+      escapeCsvCell(tx.date),
+      escapeCsvCell(tx.description),
+      escapeCsvCell(tx.category),
+      escapeCsvCell((tx.amount ?? tx.originalAmount).toFixed(2), true),
+      escapeCsvCell(tx.baseCurrency || 'USD'),
+      escapeCsvCell(tx.originalAmount.toFixed(2), true),
+      escapeCsvCell(tx.currency || 'USD'),
+      escapeCsvCell(tx.sourceFile),
+      escapeCsvCell(tx.isDuplicate ? `Duplicate of ${tx.duplicateOf}` : 'Unique'),
+      escapeCsvCell(tx.excluded ? 'Yes' : 'No')
+    ];
+    lines.push(row.join(','));
+  }
+  return lines.join('\r\n');
+}
+function exportTaxSummaryCsv(summary, baseCurrency = 'USD') {
+  const header = ['Category', 'Schedule C Line', 'Transaction Count', `Total (${baseCurrency})`, `Estimated Deductible (${baseCurrency})`];
+  const lines = [header.map((h) => escapeCsvCell(h)).join(',')];
+
+  for (const cat of summary.categories) {
+    lines.push([
+      escapeCsvCell(cat.category),
+      escapeCsvCell(cat.scheduleC),
+      escapeCsvCell(cat.count, true),
+      escapeCsvCell(cat.total.toFixed(2), true),
+      escapeCsvCell(cat.deductibleTotal.toFixed(2), true)
+    ].join(','));
+  }
+
+  lines.push('');
+  lines.push(['SUMMARY', 'Metric', 'Amount', 'Currency'].map((h) => escapeCsvCell(h)).join(','));
+  lines.push(['', 'Total Income', escapeCsvCell(summary.totalIncome.toFixed(2), true), escapeCsvCell(baseCurrency)].join(','));
+  lines.push(['', 'Total Business Expenses', escapeCsvCell(summary.totalExpenses.toFixed(2), true), escapeCsvCell(baseCurrency)].join(','));
+  lines.push(['', 'Net Profit', escapeCsvCell(summary.netProfit.toFixed(2), true), escapeCsvCell(baseCurrency)].join(','));
+  lines.push(['', 'Estimated Deductible Expenses', escapeCsvCell(summary.deductibleExpenses.toFixed(2), true), escapeCsvCell(baseCurrency)].join(','));
+
+  return lines.join('\r\n');
+}
+
+
+/* --- app.mjs --- */
+/**
+ * LocalLedger Application Controller
+ * Works both via ES module dev server and bundled IIFE inside standalone HTML files (file:// safe).
+ */
+
+
+
+const STORAGE_KEY_RULES = 'localledger_custom_rules_v1';
+const STORAGE_KEY_OVERRIDES = 'localledger_tx_overrides_v1';
+const STORAGE_KEY_SUBS = 'localledger_sub_decisions_v1';
+const STORAGE_KEY_FX = 'localledger_fx_rates_v1';
+const STORAGE_KEY_THEME = 'localledger_theme_v1';
+
+// Build script injects __LOCALLEDGER_CONFIG__ on window; defaults support local dev/test
+const CONFIG = (typeof window !== 'undefined' && window.__LOCALLEDGER_CONFIG__) || {
+  mode: 'pro',
+  gumroadUrl: 'https://YOUR_GUMROAD_URL_HERE',
+  samples: {}
+};
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota errors in private browsing
+  }
+}
+
+function formatMoney(amount, currency = 'USD') {
+  const sign = amount < 0 ? '-' : '';
+  const sym = { USD: '$', CAD: 'C$', EUR: '€', GBP: '£', AUD: 'A$' }[currency] || `${currency} `;
+  return `${sign}${sym}${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function triggerDownload(filename, content, mimeType = 'text/csv;charset=utf-8;') {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const state = {
+  files: [], // { name, rawText, preset, count, skipped }
+  rawTransactions: [],
+  transactions: [],
+  summary: null,
+  subReport: { subscriptions: [], totalMonthlyBurn: 0, totalAnnualBurn: 0, projectedAnnualSavings: 0 },
+  activeTab: 'overview',
+  searchQuery: '',
+  categoryFilter: 'ALL',
+  showExcluded: true,
+  baseCurrency: 'USD',
+  customRules: loadJson(STORAGE_KEY_RULES, []),
+  manualOverrides: loadJson(STORAGE_KEY_OVERRIDES, {}),
+  duplicateOverrides: {},
+  subDecisions: loadJson(STORAGE_KEY_SUBS, {}),
+  fxRates: loadJson(STORAGE_KEY_FX, { ...DEFAULT_FX_RATES }),
+  theme: loadJson(STORAGE_KEY_THEME, 'light'),
+  toast: ''
+};
+
+function recompute() {
+  const categorized = applyRulesToTransactions(
+    state.rawTransactions,
+    state.customRules,
+    state.manualOverrides,
+    state.fxRates,
+    state.baseCurrency
+  );
+  state.transactions = detectDuplicates(categorized, state.duplicateOverrides);
+  state.summary = computeSummary(state.transactions);
+  state.subReport = detectSubscriptions(state.transactions, state.subDecisions);
+}
+
+function showToast(msg) {
+  state.toast = msg;
+  render();
+  setTimeout(() => {
+    if (state.toast === msg) {
+      state.toast = '';
+      render();
+    }
+  }, 4000);
+}
+
+function ingestCsvFiles(fileEntries) {
+  const isFree = CONFIG.mode === 'free';
+  if (isFree) {
+    // Free demo supports 1 uploaded file at a time
+    const first = fileEntries[0];
+    if (!first) return;
+    const res = parseCsvToTransactions(first.text, first.name);
+    state.files = [{
+      name: first.name,
+      rawText: first.text,
+      preset: res.mapping ? res.mapping.sourcePreset : 'CSV',
+      count: res.transactions.length,
+      skipped: res.skipped
+    }];
+    state.rawTransactions = res.transactions;
+    recompute();
+    showToast(`Loaded ${res.transactions.length} transactions from ${first.name}`);
+    return;
+  }
+
+  // Pro mode merges unlimited files
+  let totalAdded = 0;
+  for (const entry of fileEntries) {
+    // Replace existing file with same name if re-uploaded
+    state.files = state.files.filter((f) => f.name !== entry.name);
+    state.rawTransactions = state.rawTransactions.filter((t) => t.sourceFile !== entry.name);
+
+    const res = parseCsvToTransactions(entry.text, entry.name);
+    state.files.push({
+      name: entry.name,
+      rawText: entry.text,
+      preset: res.mapping ? res.mapping.sourcePreset : 'CSV',
+      count: res.transactions.length,
+      skipped: res.skipped
+    });
+    state.rawTransactions.push(...res.transactions);
+    totalAdded += res.transactions.length;
+  }
+  recompute();
+  showToast(`Merged ${totalAdded} transactions across ${state.files.length} file(s)`);
+}
+
+function loadSampleData() {
+  const samples = CONFIG.samples || {};
+  const entries = Object.entries(samples).map(([name, text]) => ({ name, text }));
+  if (!entries.length) return;
+
+  if (CONFIG.mode === 'free') {
+    // Load primary checking sample in free demo
+    const primary = entries[0];
+    ingestCsvFiles([primary]);
+  } else {
+    state.files = [];
+    state.rawTransactions = [];
+    ingestCsvFiles(entries);
+  }
+}
+
+function removeFile(name) {
+  state.files = state.files.filter((f) => f.name !== name);
+  state.rawTransactions = state.rawTransactions.filter((t) => t.sourceFile !== name);
+  recompute();
+  render();
+}
+
+function buildMonthlySvgChart(months) {
+  if (!months || !months.length) {
+    return '<p style="color:var(--text-subtle);margin:0;">Load transactions to view monthly cashflow.</p>';
+  }
+  const maxVal = Math.max(100, ...months.flatMap((m) => [m.income, m.expenses]));
+  const width = 560;
+  const height = 190;
+  const padLeft = 44;
+  const padBottom = 28;
+  const plotW = width - padLeft - 16;
+  const plotH = height - padBottom - 16;
+  const groupW = plotW / months.length;
+  const barW = Math.min(24, Math.max(10, groupW * 0.32));
+
+  let bars = '';
+  months.forEach((m, idx) => {
+    const cx = padLeft + idx * groupW + groupW / 2;
+    const incH = (m.income / maxVal) * plotH;
+    const expH = (m.expenses / maxVal) * plotH;
+    const incY = 16 + (plotH - incH);
+    const expY = 16 + (plotH - expH);
+
+    bars += `<rect x="${(cx - barW - 2).toFixed(1)}" y="${incY.toFixed(1)}" width="${barW.toFixed(1)}" height="${incH.toFixed(1)}" rx="3" fill="#10b981"><title>${escapeHtml(m.month)} Income: ${formatMoney(m.income, state.baseCurrency)}</title></rect>`;
+    bars += `<rect x="${(cx + 2).toFixed(1)}" y="${expY.toFixed(1)}" width="${barW.toFixed(1)}" height="${expH.toFixed(1)}" rx="3" fill="#6366f1"><title>${escapeHtml(m.month)} Expenses: ${formatMoney(m.expenses, state.baseCurrency)}</title></rect>`;
+    bars += `<text x="${cx.toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.65">${escapeHtml(m.month)}</text>`;
+  });
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="Monthly Income vs Expenses Chart">
+      <line x1="${padLeft}" y1="${16 + plotH}" x2="${width - 12}" y2="${16 + plotH}" stroke="currentColor" stroke-opacity="0.15"/>
+      <text x="${padLeft - 6}" y="22" text-anchor="end" font-size="10" fill="currentColor" opacity="0.55">${formatMoney(maxVal, state.baseCurrency).replace('.00', '')}</text>
+      <text x="${padLeft - 6}" y="${16 + plotH}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.55">0</text>
+      ${bars}
+    </svg>
+    <div style="display:flex;gap:16px;font-size:12px;color:var(--text-subtle);margin-top:4px;">
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#10b981;margin-right:5px;"></span>Income</span>
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#6366f1;margin-right:5px;"></span>Expenses</span>
+    </div>
+  `;
+}
+
+function renderOverviewTab() {
+  const s = state.summary;
+  const expenseCats = s.categories.filter((c) => !c.isIncome && c.category !== 'Transfers (Excluded)');
+  const maxCat = Math.max(1, ...expenseCats.map((c) => c.total));
+
+  const catBars = expenseCats.length
+    ? expenseCats.map((c) => {
+        const pct = Math.max(3, Math.round((c.total / maxCat) * 100));
+        return `
+          <div class="cat-row">
+            <span class="cat-name" title="${escapeHtml(c.scheduleC)}">${escapeHtml(c.category)}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${escapeHtml(c.color)}"></div></div>
+            <span class="cat-amt">${escapeHtml(formatMoney(c.total, state.baseCurrency))}</span>
+          </div>
+        `;
+      }).join('')
+    : '<p style="color:var(--text-subtle);margin:0;">No categorized expenses yet.</p>';
+
+  const proTeaser = CONFIG.mode === 'free' ? `
+    <div class="pro-gate">
+      <div class="pro-overlay">
+        <span class="badge badge-pro">LocalLedger Pro — Offline Bundle</span>
+        <h3>Unlock Multi-CSV Merge, Duplicate Guard, Subscription Leak Audit &amp; Tax PDF</h3>
+        <p>
+          In the sample preview, Pro detects <strong>${state.subReport.subscriptions.length} recurring subscriptions</strong>
+          (${escapeHtml(formatMoney(state.subReport.totalAnnualBurn, state.baseCurrency))}/yr) and flags cross-account duplicates automatically.
+          Get the full single-file offline HTML bundle + 3 niche rule packs for a one-time payment.
+        </p>
+        <a class="btn btn-primary" href="${escapeHtml(CONFIG.gumroadUrl)}" target="_blank" rel="noopener noreferrer">
+          Get LocalLedger Pro — $15 Launch (Reg. $19) →
+        </a>
+      </div>
+      <div class="pro-blur">
+        <strong>Subscription Leak Detector Preview:</strong> Adobe Creative Cloud ($59.99/mo · Price Hike Detected), OpenAI API ($20/mo), Figma Pro ($15/mo)...
+      </div>
+    </div>
+  ` : '';
+
+  return `
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Gross Income</div>
+        <div class="kpi-val text-success">${escapeHtml(formatMoney(s.totalIncome, state.baseCurrency))}</div>
+        <div class="kpi-sub">Active inflows (${s.activeCount} active txns)</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Business Expenses</div>
+        <div class="kpi-val">${escapeHtml(formatMoney(s.totalExpenses, state.baseCurrency))}</div>
+        <div class="kpi-sub">${s.excludedCount} excluded (transfers/dups)</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Net Profit</div>
+        <div class="kpi-val ${s.netProfit >= 0 ? 'text-success' : 'text-danger'}">${escapeHtml(formatMoney(s.netProfit, state.baseCurrency))}</div>
+        <div class="kpi-sub">Income minus business expenses</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Est. Tax-Deductible</div>
+        <div class="kpi-val">${escapeHtml(formatMoney(s.deductibleExpenses, state.baseCurrency))}</div>
+        <div class="kpi-sub">${s.uncategorizedCount} uncategorized item(s)</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="card-title">Expenses by Category</h3>
+        ${catBars}
+      </div>
+      <div class="card">
+        <h3 class="card-title">Monthly Cashflow (${escapeHtml(state.baseCurrency)})</h3>
+        ${buildMonthlySvgChart(s.months)}
+      </div>
+    </div>
+    ${proTeaser}
+  `;
+}
+
+function getFilteredTransactions() {
+  const q = state.searchQuery.trim().toLowerCase();
+  return state.transactions.filter((tx) => {
+    if (!state.showExcluded && (tx.excluded || tx.category === 'Transfers (Excluded)')) return false;
+    if (state.categoryFilter !== 'ALL' && tx.category !== state.categoryFilter) return false;
+    if (q) {
+      const hay = `${tx.date} ${tx.description} ${tx.category} ${tx.sourceFile}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderLedgerTab() {
+  const filtered = getFilteredTransactions();
+  const catOptions = CATEGORIES.map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+
+  const rowsHtml = filtered.length
+    ? filtered.slice(0, 300).map((tx) => {
+        const amtClass = tx.amount >= 0 ? 'text-success' : '';
+        const dupBadge = tx.isDuplicate ? `<span class="pill pill-dup">Duplicate</span>` : '';
+        const rowOpts = CATEGORIES.map((c) =>
+          `<option value="${escapeHtml(c.name)}" ${c.name === tx.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+        ).join('');
+        const exclAction = CONFIG.mode === 'pro'
+          ? `<button class="btn btn-sm" data-toggle-excl="${escapeHtml(tx.id)}">${tx.excluded ? 'Keep' : 'Exclude'}</button>`
+          : '';
+
+        return `
+          <tr class="${tx.excluded ? 'tx-excluded' : ''}">
+            <td class="mono">${escapeHtml(tx.date)}</td>
+            <td>
+              <div style="font-weight:600;">${escapeHtml(tx.description)} ${dupBadge}</div>
+              <div style="font-size:11.5px;color:var(--text-subtle);">${escapeHtml(tx.sourceFile)} · ${escapeHtml(tx.currency)} ${tx.originalAmount.toFixed(2)}</div>
+            </td>
+            <td>
+              <select class="select" data-cat-tx="${escapeHtml(tx.id)}">${rowOpts}</select>
+            </td>
+            <td class="mono text-right ${amtClass}">${escapeHtml(formatMoney(tx.amount, state.baseCurrency))}</td>
+            <td class="no-print text-right">${exclAction}</td>
+          </tr>
+        `;
+      }).join('')
+    : `<tr><td colspan="5" style="text-align:center;color:var(--text-subtle);padding:24px;">No matching transactions found.</td></tr>`;
+
+  return `
+    <div class="toolbar no-print">
+      <input class="input" id="searchInput" type="search" placeholder="Search merchant, date, or file..." value="${escapeHtml(state.searchQuery)}" />
+      <select class="select" id="catFilterSelect">
+        <option value="ALL">All Categories (${state.transactions.length})</option>
+        ${catOptions}
+      </select>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+        <input type="checkbox" id="showExcludedChk" ${state.showExcluded ? 'checked' : ''} /> Show excluded/transfers
+      </label>
+      <button class="btn" id="exportCsvBtn">Export Clean CSV</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Merchant / Source</th>
+            <th>Category</th>
+            <th class="text-right">Amount (${escapeHtml(state.baseCurrency)})</th>
+            <th class="no-print text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    ${filtered.length > 300 ? `<p style="color:var(--text-subtle);font-size:12px;">Showing first 300 of ${filtered.length} rows. Use search or CSV export for all rows.</p>` : ''}
+  `;
+}
+
+function renderSubscriptionsTab() {
+  if (CONFIG.mode === 'free') {
+    return renderOverviewTab();
+  }
+  const rep = state.subReport;
+  const rows = rep.subscriptions.length
+    ? rep.subscriptions.map((sub) => {
+        const isCancel = sub.status === 'cancel';
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:600;">${escapeHtml(sub.merchant)}</div>
+              <div style="font-size:11.5px;color:var(--text-subtle);">${escapeHtml(sub.category)} · ${sub.occurrences} charges across ${sub.monthsCount} months</div>
+            </td>
+            <td class="mono">${escapeHtml(sub.lastCharged)}</td>
+            <td class="mono text-right">${escapeHtml(formatMoney(sub.monthlyCost, state.baseCurrency))}/mo</td>
+            <td class="mono text-right">${escapeHtml(formatMoney(sub.annualCost, state.baseCurrency))}/yr</td>
+            <td>
+              ${sub.priceHike ? `<span class="pill pill-hike">↑ Hike (${formatMoney(sub.earliestAmount)} → ${formatMoney(sub.latestAmount)})</span>` : '<span class="pill">Steady</span>'}
+            </td>
+            <td class="text-right">
+              <button class="btn btn-sm ${isCancel ? 'btn-danger' : ''}" data-sub-key="${escapeHtml(sub.key)}">
+                ${isCancel ? 'Marked Cancel (Undo)' : 'Flag to Cancel'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('')
+    : `<tr><td colspan="6" style="text-align:center;color:var(--text-subtle);padding:24px;">Upload at least 2 months of transactions to detect recurring subscriptions.</td></tr>`;
+
+  return `
+    <div class="savings-banner">
+      <div>
+        <div style="font-weight:700;font-size:15px;">Detected Recurring Burn: ${escapeHtml(formatMoney(rep.totalMonthlyBurn, state.baseCurrency))}/mo (${escapeHtml(formatMoney(rep.totalAnnualBurn, state.baseCurrency))}/yr)</div>
+        <div style="font-size:12.5px;color:var(--text-muted);">Flag subscriptions you no longer use to calculate immediate annualized savings.</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--success);">Projected Annual Savings</div>
+        <div style="font-size:22px;font-weight:800;color:var(--success);">${escapeHtml(formatMoney(rep.projectedAnnualSavings, state.baseCurrency))}/yr</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Subscription Merchant</th>
+            <th>Last Charged</th>
+            <th class="text-right">Monthly</th>
+            <th class="text-right">Annualized</th>
+            <th>Trend</th>
+            <th class="text-right">Audit Action</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderRulesAndFxTab() {
+  if (CONFIG.mode === 'free') return renderOverviewTab();
+
+  const catOpts = CATEGORIES.map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+  const ruleRows = state.customRules.length
+    ? state.customRules.map((r, idx) => `
+        <tr>
+          <td class="mono">${escapeHtml(r.pattern)}</td>
+          <td>${escapeHtml(r.category)}</td>
+          <td>${escapeHtml(r.direction || 'any')}</td>
+          <td class="text-right"><button class="btn btn-sm btn-danger" data-del-rule="${idx}">Delete</button></td>
+        </tr>
+      `).join('')
+    : `<tr><td colspan="4" style="text-align:center;color:var(--text-subtle);padding:16px;">No custom rules yet. Built-in 150+ merchant rules are active.</td></tr>`;
+
+  const fxInputs = Object.entries(state.fxRates).map(([code, rate]) => `
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;">
+      1 ${escapeHtml(code)} → USD
+      <input class="input mono" type="number" step="0.01" min="0.01" data-fx-code="${escapeHtml(code)}" value="${escapeHtml(rate)}" ${code === 'USD' ? 'disabled' : ''} />
+    </label>
+  `).join('');
+
+  return `
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="card-title">
+          Custom Categorization Rules
+          <span style="display:flex;gap:6px;">
+            <label class="btn btn-sm" style="cursor:pointer;">
+              Import Rule Pack (JSON)
+              <input type="file" id="importRulesInput" accept=".json,application/json" style="display:none;" />
+            </label>
+            <button class="btn btn-sm" id="exportRulesBtn">Export JSON</button>
+          </span>
+        </h3>
+        <form id="addRuleForm" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          <input class="input" id="rulePattern" placeholder="Keyword (e.g. figma, railway)" required style="flex:1;min-width:140px;" />
+          <select class="select" id="ruleCategory">${catOpts}</select>
+          <select class="select" id="ruleDirection">
+            <option value="any">Any</option>
+            <option value="out">Expense</option>
+            <option value="in">Income</option>
+          </select>
+          <button class="btn btn-primary btn-sm" type="submit">Add Rule</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Keyword</th><th>Category</th><th>Direction</th><th class="text-right">Remove</th></tr></thead>
+            <tbody>${ruleRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Base Currency &amp; FX Rates</h3>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-top:0;">
+          All calculations convert multi-currency CSVs into your chosen base currency offline using these editable rates.
+        </p>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Reporting Base Currency</label>
+          <select class="select" id="baseCurrencySelect">
+            ${['USD', 'CAD', 'EUR', 'GBP', 'AUD'].map((c) => `<option value="${c}" ${state.baseCurrency === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;">
+          ${fxInputs}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTaxExportTab() {
+  if (CONFIG.mode === 'free') return renderOverviewTab();
+  const s = state.summary;
+
+  const schedRows = s.categories.map((c) => `
+    <tr>
+      <td style="font-weight:600;">${escapeHtml(c.category)}</td>
+      <td style="color:var(--text-muted);">${escapeHtml(c.scheduleC)}</td>
+      <td class="mono text-right">${c.count}</td>
+      <td class="mono text-right">${escapeHtml(formatMoney(c.total, state.baseCurrency))}</td>
+      <td class="mono text-right">${escapeHtml(formatMoney(c.deductibleTotal, state.baseCurrency))}</td>
+    </tr>
+  `).join('');
+
+  return `
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h3 style="margin:0 0 4px;">Tax &amp; Accountant Export Center</h3>
+          <p style="margin:0;color:var(--text-muted);font-size:12.5px;">Download clean CSVs or print an executive PDF summary directly from your browser.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" id="downloadMasterCsvBtn">Download Master Ledger CSV</button>
+          <button class="btn" id="downloadTaxCsvBtn">Download Tax Summary CSV</button>
+          <button class="btn btn-primary" id="printPdfBtn">Print / Save PDF Report</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Schedule-C Mapping</th>
+            <th class="text-right">Items</th>
+            <th class="text-right">Total (${escapeHtml(state.baseCurrency)})</th>
+            <th class="text-right">Est. Deductible</th>
+          </tr>
+        </thead>
+        <tbody>${schedRows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function render() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  const root = document.getElementById('app');
+  if (!root) return;
+
+  const isPro = CONFIG.mode === 'pro';
+  const hasData = state.transactions.length > 0;
+  const dupCount = state.summary ? state.summary.duplicateCount : 0;
+
+  const fileChips = state.files.map((f) => `
+    <span class="file-chip">
+      <strong>${escapeHtml(f.name)}</strong> (${escapeHtml(f.preset)} · ${f.count} rows)
+      <button title="Remove file" data-remove-file="${escapeHtml(f.name)}">×</button>
+    </span>
+  `).join('');
+
+  let tabBody = '';
+  if (hasData) {
+    if (state.activeTab === 'overview') tabBody = renderOverviewTab();
+    else if (state.activeTab === 'ledger') tabBody = renderLedgerTab();
+    else if (state.activeTab === 'subs') tabBody = renderSubscriptionsTab();
+    else if (state.activeTab === 'rules') tabBody = renderRulesAndFxTab();
+    else if (state.activeTab === 'tax') tabBody = renderTaxExportTab();
+  }
+
+  root.innerHTML = `
+    <div class="app-shell">
+      <div class="print-only">
+        <h1>LocalLedger — Financial &amp; Tax Summary Report</h1>
+        <p>Generated locally in browser (${new Date().toISOString().slice(0, 10)}) · Base Currency: ${escapeHtml(state.baseCurrency)}</p>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">LL</div>
+          <div>
+            <h1 class="brand-title">
+              LocalLedger
+              <span class="badge ${isPro ? 'badge-pro' : 'badge-free'}">${isPro ? 'PRO OFFLINE' : 'FREE DEMO'}</span>
+              <span class="badge badge-privacy">● 0 Network Requests · 100% Local</span>
+            </h1>
+            <p class="brand-sub">Bank, PayPal &amp; Stripe CSV Cleaner · Subscription Leak Detector · Schedule-C Categorizer</p>
+          </div>
+        </div>
+        <div class="topbar-actions no-print">
+          <button class="btn btn-sm" id="themeToggleBtn">${state.theme === 'dark' ? '☀ Light' : '☾ Dark'}</button>
+          ${hasData ? '<button class="btn btn-sm" id="clearAllBtn">Clear Data</button>' : ''}
+          ${!isPro ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(CONFIG.gumroadUrl)}" target="_blank" rel="noopener noreferrer">Unlock Pro ($15)</a>` : ''}
+        </div>
+      </header>
+
+      ${state.toast ? `<div class="notice-banner no-print"><span>${escapeHtml(state.toast)}</span><button class="btn btn-sm" id="dismissToastBtn">OK</button></div>` : ''}
+
+      <section class="dropzone no-print" id="dropzone">
+        <h2>${isPro ? 'Drop 1 or more Bank, PayPal, Stripe, or Gumroad CSV files' : 'Drop 1 Bank, PayPal, or Stripe CSV file to clean & categorize'}</h2>
+        <p>Your financial data never leaves this browser tab. Auto-detects Chase, Capital One, PayPal, Stripe, Gumroad &amp; generic CSVs.</p>
+        <div class="dropzone-actions">
+          <label class="btn btn-primary" style="cursor:pointer;">
+            Choose CSV File${isPro ? '(s)' : ''}
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" ${isPro ? 'multiple' : ''} style="display:none;" />
+          </label>
+          <button class="btn" id="loadSampleBtn">Try Realistic 2026 Sample Data</button>
+        </div>
+        ${fileChips ? `<div class="loaded-files">${fileChips}</div>` : ''}
+      </section>
+
+      ${hasData ? `
+        <nav class="tabs no-print">
+          <button class="tab-btn ${state.activeTab === 'overview' ? 'active' : ''}" data-tab="overview">Overview</button>
+          <button class="tab-btn ${state.activeTab === 'ledger' ? 'active' : ''}" data-tab="ledger">
+            Clean Ledger <span class="tab-count">${state.transactions.length}</span>
+            ${dupCount ? `<span class="pill pill-dup">${dupCount} dup</span>` : ''}
+          </button>
+          ${isPro ? `
+            <button class="tab-btn ${state.activeTab === 'subs' ? 'active' : ''}" data-tab="subs">
+              Subscription Leaks <span class="tab-count">${state.subReport.subscriptions.length}</span>
+            </button>
+            <button class="tab-btn ${state.activeTab === 'rules' ? 'active' : ''}" data-tab="rules">
+              Rules &amp; FX <span class="tab-count">${state.customRules.length}</span>
+            </button>
+            <button class="tab-btn ${state.activeTab === 'tax' ? 'active' : ''}" data-tab="tax">Tax &amp; PDF Export</button>
+          ` : ''}
+        </nav>
+        ${tabBody}
+      ` : ''}
+    </div>
+  `;
+
+  bindEvents();
+}
+
+function bindEvents() {
+  const themeBtn = document.getElementById('themeToggleBtn');
+  if (themeBtn) {
+    themeBtn.onclick = () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveJson(STORAGE_KEY_THEME, state.theme);
+      render();
+    };
+  }
+
+  const clearBtn = document.getElementById('clearAllBtn');
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      state.files = [];
+      state.rawTransactions = [];
+      recompute();
+      render();
+    };
+  }
+
+  const dismissBtn = document.getElementById('dismissToastBtn');
+  if (dismissBtn) {
+    dismissBtn.onclick = () => { state.toast = ''; render(); };
+  }
+
+  const sampleBtn = document.getElementById('loadSampleBtn');
+  if (sampleBtn) sampleBtn.onclick = loadSampleData;
+
+  const fileInput = document.getElementById('csvFileInput');
+  if (fileInput) {
+    fileInput.onchange = async (e) => {
+      const files = [...(e.target.files || [])];
+      if (!files.length) return;
+      const entries = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })));
+      ingestCsvFiles(entries);
+    };
+  }
+
+  const dz = document.getElementById('dropzone');
+  if (dz) {
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('drag-over'); };
+    dz.ondragleave = () => dz.classList.remove('drag-over');
+    dz.ondrop = async (e) => {
+      e.preventDefault();
+      dz.classList.remove('drag-over');
+      const files = [...(e.dataTransfer?.files || [])].filter((f) => f.name.toLowerCase().endsWith('.csv') || f.type.includes('csv') || f.type === 'text/plain');
+      if (!files.length) return showToast('Please drop .csv files.');
+      const entries = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })));
+      ingestCsvFiles(entries);
+    };
+  }
+
+  document.querySelectorAll('[data-remove-file]').forEach((btn) => {
+    btn.onclick = () => removeFile(btn.getAttribute('data-remove-file'));
+  });
+
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.onclick = () => {
+      state.activeTab = btn.getAttribute('data-tab');
+      render();
+    };
+  });
+
+  const searchInp = document.getElementById('searchInput');
+  if (searchInp) {
+    searchInp.oninput = (e) => {
+      state.searchQuery = e.target.value;
+      render();
+      const el = document.getElementById('searchInput');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+  }
+
+  const catSel = document.getElementById('catFilterSelect');
+  if (catSel) {
+    catSel.value = state.categoryFilter;
+    catSel.onchange = (e) => { state.categoryFilter = e.target.value; render(); };
+  }
+
+  const showExcl = document.getElementById('showExcludedChk');
+  if (showExcl) {
+    showExcl.onchange = (e) => { state.showExcluded = e.target.checked; render(); };
+  }
+
+  document.querySelectorAll('[data-cat-tx]').forEach((sel) => {
+    sel.onchange = (e) => {
+      const txId = sel.getAttribute('data-cat-tx');
+      state.manualOverrides[txId] = e.target.value;
+      saveJson(STORAGE_KEY_OVERRIDES, state.manualOverrides);
+      recompute();
+      render();
+    };
+  });
+
+  document.querySelectorAll('[data-toggle-excl]').forEach((btn) => {
+    btn.onclick = () => {
+      const txId = btn.getAttribute('data-toggle-excl');
+      const tx = state.transactions.find((t) => t.id === txId);
+      if (!tx) return;
+      state.duplicateOverrides[txId] = tx.excluded ? 'keep' : 'exclude';
+      recompute();
+      render();
+    };
+  });
+
+  const exportCsvBtn = document.getElementById('exportCsvBtn');
+  if (exportCsvBtn) {
+    exportCsvBtn.onclick = () => triggerDownload('localledger-clean-ledger.csv', exportMasterCsv(state.transactions));
+  }
+
+  document.querySelectorAll('[data-sub-key]').forEach((btn) => {
+    btn.onclick = () => {
+      const key = btn.getAttribute('data-sub-key');
+      state.subDecisions[key] = state.subDecisions[key] === 'cancel' ? 'keep' : 'cancel';
+      saveJson(STORAGE_KEY_SUBS, state.subDecisions);
+      recompute();
+      render();
+    };
+  });
+
+  const addRuleForm = document.getElementById('addRuleForm');
+  if (addRuleForm) {
+    addRuleForm.onsubmit = (e) => {
+      e.preventDefault();
+      const pattern = document.getElementById('rulePattern').value.trim();
+      const category = document.getElementById('ruleCategory').value;
+      const direction = document.getElementById('ruleDirection').value;
+      if (!pattern) return;
+      state.customRules.unshift({ pattern, category, direction });
+      saveJson(STORAGE_KEY_RULES, state.customRules);
+      recompute();
+      showToast(`Added rule "${pattern}" → ${category}`);
+    };
+  }
+
+  document.querySelectorAll('[data-del-rule]').forEach((btn) => {
+    btn.onclick = () => {
+      const idx = Number(btn.getAttribute('data-del-rule'));
+      state.customRules.splice(idx, 1);
+      saveJson(STORAGE_KEY_RULES, state.customRules);
+      recompute();
+      render();
+    };
+  });
+
+  const exportRulesBtn = document.getElementById('exportRulesBtn');
+  if (exportRulesBtn) {
+    exportRulesBtn.onclick = () => {
+      triggerDownload('localledger-custom-rules.json', JSON.stringify(state.customRules, null, 2), 'application/json');
+    };
+  }
+
+  const importRulesInput = document.getElementById('importRulesInput');
+  if (importRulesInput) {
+    importRulesInput.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed)) throw new Error('Expected JSON array');
+        const valid = parsed.filter((r) => r && typeof r.pattern === 'string' && typeof r.category === 'string');
+        state.customRules = [...valid, ...state.customRules];
+        saveJson(STORAGE_KEY_RULES, state.customRules);
+        recompute();
+        showToast(`Imported ${valid.length} custom rule(s) from ${file.name}`);
+      } catch (err) {
+        showToast(`Invalid rule pack JSON: ${err.message}`);
+      }
+    };
+  }
+
+  const baseCurSel = document.getElementById('baseCurrencySelect');
+  if (baseCurSel) {
+    baseCurSel.onchange = (e) => {
+      state.baseCurrency = e.target.value;
+      recompute();
+      render();
+    };
+  }
+
+  document.querySelectorAll('[data-fx-code]').forEach((inp) => {
+    inp.onchange = (e) => {
+      const code = inp.getAttribute('data-fx-code');
+      const val = Number.parseFloat(e.target.value);
+      if (val > 0) {
+        state.fxRates[code] = val;
+        saveJson(STORAGE_KEY_FX, state.fxRates);
+        recompute();
+        render();
+      }
+    };
+  });
+
+  const dlMaster = document.getElementById('downloadMasterCsvBtn');
+  if (dlMaster) {
+    dlMaster.onclick = () => triggerDownload('localledger-master-2026.csv', exportMasterCsv(state.transactions));
+  }
+
+  const dlTax = document.getElementById('downloadTaxCsvBtn');
+  if (dlTax) {
+    dlTax.onclick = () => triggerDownload('localledger-tax-summary-2026.csv', exportTaxSummaryCsv(state.summary, state.baseCurrency));
+  }
+
+  const printBtn = document.getElementById('printPdfBtn');
+  if (printBtn) {
+    printBtn.onclick = () => window.print();
+  }
+}
+
+if (typeof document !== 'undefined') {
+  recompute();
+  render();
+}
+
+})();
+  </script>
+</body>
+</html>
